@@ -1,0 +1,139 @@
+# ==============================================================================
+# 1. PRIVATE DATASETS & AUDIT CSVs (NEVER PUSH TO PUBLIC GIT)
+# ==============================================================================
+# Protects your mentor's unpublished 2025-2026 dataset, raw CONSTRAINT-2021
+# clone (prevents nested .git errors), cleaned CSVs, and Kaggle bundles.
+data/
+*.xlsx
+*.xls
+*_converted.xlsx
+*_Alldatasets*.xlsx
+
+# Prevent leaking raw post text from private datasets inside error/audit logs
+**/val_errors.csv
+**/dropped_rows_audit.csv
+**/constraint21_dropped_audit.csv
+
+# If you keep raw datasets anywhere outside data/
+*.tsv
+*.jsonl
+*.parquet
+*.arrow
+
+# ==============================================================================
+# 2. ML WEIGHTS, CACHES, PROBABILITIES & NOTEBOOK CHECKPOINTS
+# ==============================================================================
+*.pt
+*.pth
+*.bin
+*.safetensors
+*.onnx
+*.onnx.data
+*.ckpt
+*.h5
+*.pkl
+*.joblib
+*.npz
+*.npy
+
+# NLP / Hugging Face / Stanza local caches
+stanza_resources/
+.cache/
+huggingface/
+wandb/
+mlruns/
+.ipynb_checkpoints/
+
+# Keep small experiment metrics JSONs tracked!
+!ml/experiments/**/metrics_summary.json
+
+# ==============================================================================
+# 3. PYTHON, VIRTUAL ENVIRONMENTS & TEMP SCRIPTS
+# ==============================================================================
+.venv/
+venv/
+env/
+__pycache__/
+*.py[cod]
+*$py.class
+*.egg-info/
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Local scratch scripts (like temp.py)
+temp.py
+scratch*.py
+debug*.py
+
+# ==============================================================================
+# 4. SECRETS, TOKENS & ENVIRONMENT VARIABLES
+# ==============================================================================
+.env
+.env.*
+!.env.example
+kaggle.json
+*credentials*.json
+*secret*.json
+*.pem
+*.key
+*.crt
+*.p12
+*.jks
+
+# Spring Boot local secret overrides
+**/application-local.yml
+**/application-local.yaml
+**/application-local.properties
+**/application-prod.yml
+**/application-prod.properties
+
+# ==============================================================================
+# 5. BACKEND — JAVA 17 / SPRING BOOT / MAVEN / GRADLE
+# ==============================================================================
+backend/target/
+backend/build/
+backend/.gradle/
+*.jar
+*.war
+*.ear
+*.class
+!backend/gradle/wrapper/gradle-wrapper.jar
+
+# ==============================================================================
+# 6. FRONTEND — NEXT.JS / REACT / NODE.JS
+# ==============================================================================
+node_modules/
+frontend/.next/
+frontend/out/
+frontend/build/
+frontend/.vercel/
+*.tsbuildinfo
+next-env.d.ts
+npm-debug.log*
+yarn-debug.log*
+pnpm-debug.log*
+
+# ==============================================================================
+# 7. DOCKER, NGINX & RUNTIME LOGS
+# ==============================================================================
+*.log
+logs/
+nginx/certs/
+nginx/logs/
+postgres_data/
+pgdata/
+
+# ==============================================================================
+# 8. IDEs & WINDOWS OS FILES (VS CODE, INTELLIJ IDEA, WINDOWS)
+# ==============================================================================
+.idea/
+*.iml
+*.ipr
+*.iws
+.vscode/
+!.vscode/extensions.json
+.DS_Store
+Thumbs.db
+desktop.ini
+~$*

@@ -1,0 +1,137 @@
+{
+  "track": "text_benchmark",
+  "thresholds": {
+    "coarse": 0.5,
+    "fine": {
+      "Defamation": 0.6,
+      "Fake": 0.52,
+      "Hate": 0.47,
+      "Offensive": 0.42
+    }
+  },
+  "val": {
+    "coarse_weighted_f1": 96.77,
+    "coarse_macro_f1": 96.76,
+    "coarse_accuracy": 96.77,
+    "coarse_roc_auc": 98.99,
+    "confusion_matrix": {
+      "TN": 441,
+      "FP": 18,
+      "FN": 10,
+      "TP": 398
+    },
+    "fine_weighted_f1": 64.58,
+    "fine_macro_f1": 62.18,
+    "fine_per_class_f1": {
+      "Defamation": 48.73,
+      "Fake": 79.25,
+      "Hate": 60.11,
+      "Offensive": 60.64
+    },
+    "bias_slices": {
+      "raw_has_url": {
+        "n": 380,
+        "coarse_wf1": 98.38
+      },
+      "raw_no_url": {
+        "n": 487,
+        "coarse_wf1": 95.39
+      },
+      "clean_has_latin": {
+        "n": 591,
+        "coarse_wf1": 96.96
+      },
+      "clean_pure_devanag": {
+        "n": 276,
+        "coarse_wf1": 96.29
+      }
+    },
+    "mean_fusion_gates": {
+      "IndicBERTv2": 0.05,
+      "MuRIL": 0.042,
+      "Native_RGATv2": 0.908
+    }
+  },
+  "test_c21": {
+    "coarse_weighted_f1": 96.98,
+    "coarse_macro_f1": 96.97,
+    "coarse_accuracy": 96.98,
+    "coarse_roc_auc": 99.34,
+    "confusion_matrix": {
+      "TN": 838,
+      "FP": 35,
+      "FN": 15,
+      "TP": 765
+    },
+    "fine_weighted_f1": 61.55,
+    "fine_macro_f1": 58.91,
+    "fine_per_class_f1": {
+      "Defamation": 46.67,
+      "Fake": 75.91,
+      "Hate": 56.15,
+      "Offensive": 56.92
+    },
+    "bias_slices": {
+      "raw_has_url": {
+        "n": 760,
+        "coarse_wf1": 98.7
+      },
+      "raw_no_url": {
+        "n": 893,
+        "coarse_wf1": 95.4
+      },
+      "clean_has_latin": {
+        "n": 1168,
+        "coarse_wf1": 97.87
+      },
+      "clean_pure_devanag": {
+        "n": 485,
+        "coarse_wf1": 94.54
+      }
+    },
+    "mean_fusion_gates": {
+      "IndicBERTv2": 0.051,
+      "MuRIL": 0.042,
+      "Native_RGATv2": 0.907
+    }
+  },
+  "test_mentor2526": {
+    "coarse_weighted_f1": 83.73,
+    "coarse_macro_f1": 82.72,
+    "coarse_accuracy": 83.87,
+    "coarse_roc_auc": 90.62,
+    "confusion_matrix": {
+      "TN": 18,
+      "FP": 6,
+      "FN": 4,
+      "TP": 34
+    },
+    "fine_weighted_f1": 66.28,
+    "fine_macro_f1": 65.16,
+    "fine_per_class_f1": {
+      "Defamation": 68.29,
+      "Fake": 55.17,
+      "Hate": 68.42,
+      "Offensive": 68.75
+    },
+    "bias_slices": {
+      "raw_no_url": {
+        "n": 62,
+        "coarse_wf1": 83.73
+      },
+      "clean_has_latin": {
+        "n": 13,
+        "coarse_wf1": 77.76
+      },
+      "clean_pure_devanag": {
+        "n": 49,
+        "coarse_wf1": 85.84
+      }
+    },
+    "mean_fusion_gates": {
+      "IndicBERTv2": 0.034,
+      "MuRIL": 0.041,
+      "Native_RGATv2": 0.925
+    }
+  }
+}
