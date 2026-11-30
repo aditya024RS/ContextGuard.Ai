@@ -1,0 +1,209 @@
+{
+  "track": "text_production",
+  "model": "xlm-roberta-large",
+  "n_folds": 5,
+  "thresholds": {
+    "coarse": 0.495,
+    "fine": {
+      "Defamation": 0.47,
+      "Fake": 0.56,
+      "Hate": 0.51,
+      "Offensive": 0.5
+    }
+  },
+  "fold_summaries": [
+    {
+      "fold": 1,
+      "best_c_ep": 4,
+      "best_f_ep": 6,
+      "fold_temp": 0.9,
+      "val_c_wf1": 93.89,
+      "val_c_auc": 98.44,
+      "val_f_wf1": 63.53
+    },
+    {
+      "fold": 2,
+      "best_c_ep": 6,
+      "best_f_ep": 5,
+      "fold_temp": 1.0,
+      "val_c_wf1": 93.67,
+      "val_c_auc": 98.21,
+      "val_f_wf1": 60.73
+    },
+    {
+      "fold": 3,
+      "best_c_ep": 6,
+      "best_f_ep": 6,
+      "fold_temp": 1.05,
+      "val_c_wf1": 93.67,
+      "val_c_auc": 98.32,
+      "val_f_wf1": 63.02
+    },
+    {
+      "fold": 4,
+      "best_c_ep": 2,
+      "best_f_ep": 6,
+      "fold_temp": 0.65,
+      "val_c_wf1": 93.25,
+      "val_c_auc": 97.77,
+      "val_f_wf1": 61.56
+    },
+    {
+      "fold": 5,
+      "best_c_ep": 5,
+      "best_f_ep": 5,
+      "fold_temp": 1.1,
+      "val_c_wf1": 93.03,
+      "val_c_auc": 97.55,
+      "val_f_wf1": 58.74
+    }
+  ],
+  "oof_all_dev": {
+    "coarse_weighted_f1": 93.53,
+    "coarse_macro_f1": 93.51,
+    "coarse_accuracy": 93.53,
+    "coarse_roc_auc": 97.98,
+    "confusion_matrix": {
+      "TN": 3484,
+      "FP": 206,
+      "FN": 249,
+      "TP": 3095
+    },
+    "fine_weighted_f1": 61.89,
+    "fine_macro_f1": 60.07,
+    "fine_per_class_f1": {
+      "Defamation": 47.59,
+      "Fake": 72.57,
+      "Hate": 58.99,
+      "Offensive": 61.15
+    },
+    "bias_slices": {
+      "raw_has_url": {
+        "n": 3076,
+        "coarse_wf1": 96.48
+      },
+      "raw_no_url": {
+        "n": 3958,
+        "coarse_wf1": 91.88
+      },
+      "clean_has_latin": {
+        "n": 2980,
+        "coarse_wf1": 95.9
+      },
+      "clean_pure_devanag": {
+        "n": 4054,
+        "coarse_wf1": 91.77
+      }
+    }
+  },
+  "oof_orig_val": {
+    "coarse_weighted_f1": 93.89,
+    "coarse_macro_f1": 93.86,
+    "coarse_accuracy": 93.89,
+    "coarse_roc_auc": 98.58,
+    "confusion_matrix": {
+      "TN": 434,
+      "FP": 25,
+      "FN": 28,
+      "TP": 380
+    },
+    "fine_weighted_f1": 62.43,
+    "fine_macro_f1": 60.39,
+    "fine_per_class_f1": {
+      "Defamation": 45.42,
+      "Fake": 72.89,
+      "Hate": 60.26,
+      "Offensive": 63.0
+    },
+    "bias_slices": {
+      "raw_has_url": {
+        "n": 380,
+        "coarse_wf1": 96.03
+      },
+      "raw_no_url": {
+        "n": 487,
+        "coarse_wf1": 92.81
+      },
+      "clean_has_latin": {
+        "n": 369,
+        "coarse_wf1": 95.38
+      },
+      "clean_pure_devanag": {
+        "n": 498,
+        "coarse_wf1": 92.78
+      }
+    }
+  },
+  "test_c21": {
+    "coarse_weighted_f1": 93.89,
+    "coarse_macro_f1": 93.86,
+    "coarse_accuracy": 93.89,
+    "coarse_roc_auc": 98.51,
+    "confusion_matrix": {
+      "TN": 831,
+      "FP": 42,
+      "FN": 59,
+      "TP": 721
+    },
+    "fine_weighted_f1": 62.0,
+    "fine_macro_f1": 59.68,
+    "fine_per_class_f1": {
+      "Defamation": 46.19,
+      "Fake": 73.38,
+      "Hate": 57.72,
+      "Offensive": 61.42
+    },
+    "bias_slices": {
+      "raw_has_url": {
+        "n": 760,
+        "coarse_wf1": 96.83
+      },
+      "raw_no_url": {
+        "n": 893,
+        "coarse_wf1": 92.24
+      },
+      "clean_has_latin": {
+        "n": 691,
+        "coarse_wf1": 96.52
+      },
+      "clean_pure_devanag": {
+        "n": 962,
+        "coarse_wf1": 92.05
+      }
+    }
+  },
+  "test_mentor2526": {
+    "coarse_weighted_f1": 87.26,
+    "coarse_macro_f1": 86.88,
+    "coarse_accuracy": 87.1,
+    "coarse_roc_auc": 94.85,
+    "confusion_matrix": {
+      "TN": 23,
+      "FP": 1,
+      "FN": 7,
+      "TP": 31
+    },
+    "fine_weighted_f1": 59.52,
+    "fine_macro_f1": 57.89,
+    "fine_per_class_f1": {
+      "Defamation": 64.86,
+      "Fake": 50.0,
+      "Hate": 62.86,
+      "Offensive": 53.85
+    },
+    "bias_slices": {
+      "raw_no_url": {
+        "n": 62,
+        "coarse_wf1": 87.26
+      },
+      "clean_has_latin": {
+        "n": 12,
+        "coarse_wf1": 100.0
+      },
+      "clean_pure_devanag": {
+        "n": 50,
+        "coarse_wf1": 84.58
+      }
+    }
+  }
+}
