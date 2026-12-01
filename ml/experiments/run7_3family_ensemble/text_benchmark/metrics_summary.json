@@ -1,0 +1,120 @@
+{
+  "track": "text_benchmark",
+  "mode": "zlogit_blend",
+  "coarse_weights": {
+    "ticgat": 0.45,
+    "xlmr": 0.35,
+    "mdeberta": 0.2
+  },
+  "fine_weights": {
+    "Defamation": {
+      "ticgat": 0.3,
+      "xlmr": 0.7,
+      "mdeberta": 0.0
+    },
+    "Fake": {
+      "ticgat": 0.4,
+      "xlmr": 0.3,
+      "mdeberta": 0.3
+    },
+    "Hate": {
+      "ticgat": 0.4,
+      "xlmr": 0.5,
+      "mdeberta": 0.1
+    },
+    "Offensive": {
+      "ticgat": 0.4,
+      "xlmr": 0.4,
+      "mdeberta": 0.2
+    }
+  },
+  "thresholds": {
+    "coarse": 0.5,
+    "fine": {
+      "Defamation": 0.46,
+      "Fake": 0.62,
+      "Hate": 0.5,
+      "Offensive": 0.49
+    }
+  },
+  "oof_all_dev": {
+    "coarse_weighted_f1": 96.87,
+    "coarse_macro_f1": 96.87,
+    "coarse_accuracy": 96.87,
+    "coarse_roc_auc": 99.34,
+    "errors": 220,
+    "confusion_matrix": {
+      "TN": 3564,
+      "FP": 126,
+      "FN": 94,
+      "TP": 3250
+    },
+    "fine_weighted_f1": 66.03,
+    "fine_macro_f1": 63.77,
+    "fine_per_class_f1": {
+      "Defamation": 50.11,
+      "Fake": 80.26,
+      "Hate": 61.85,
+      "Offensive": 62.87
+    }
+  },
+  "test_c21": {
+    "coarse_weighted_f1": 97.64,
+    "coarse_macro_f1": 97.63,
+    "coarse_accuracy": 97.64,
+    "coarse_roc_auc": 99.58,
+    "errors": 39,
+    "confusion_matrix": {
+      "TN": 849,
+      "FP": 24,
+      "FN": 15,
+      "TP": 765
+    },
+    "fine_weighted_f1": 65.72,
+    "fine_macro_f1": 63.0,
+    "fine_per_class_f1": {
+      "Defamation": 49.36,
+      "Fake": 79.94,
+      "Hate": 61.51,
+      "Offensive": 61.17
+    }
+  },
+  "test_mentor2526": {
+    "coarse_weighted_f1": 85.28,
+    "coarse_macro_f1": 84.3,
+    "coarse_accuracy": 85.48,
+    "coarse_roc_auc": 92.0,
+    "errors": 9,
+    "confusion_matrix": {
+      "TN": 18,
+      "FP": 6,
+      "FN": 3,
+      "TP": 35
+    },
+    "fine_weighted_f1": 62.44,
+    "fine_macro_f1": 61.13,
+    "fine_per_class_f1": {
+      "Defamation": 70.0,
+      "Fake": 51.61,
+      "Hate": 56.25,
+      "Offensive": 66.67
+    }
+  },
+  "mcnemar_test_c21": {
+    "ticgat_vs_3ens": {
+      "a_right_b_wrong": 7,
+      "a_wrong_b_right": 6,
+      "p_value": 1.0
+    },
+    "xlmr_vs_3ens": {
+      "a_right_b_wrong": 8,
+      "a_wrong_b_right": 15,
+      "p_value": 0.21004
+    },
+    "mdeberta_vs_3ens": {
+      "a_right_b_wrong": 8,
+      "a_wrong_b_right": 26,
+      "p_value": 0.00294
+    }
+  }
+}

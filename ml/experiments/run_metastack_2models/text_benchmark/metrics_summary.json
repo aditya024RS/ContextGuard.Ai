@@ -1,0 +1,62 @@
+{
+  "track": "text_benchmark",
+  "models": [
+    "ticgat_v2",
+    "xlmr_large"
+  ],
+  "best_C": 0.3,
+  "th_global_oof": 0.44,
+  "th_c21_domain_oof": 0.25,
+  "oof_all_dev": {
+    "coarse_weighted_f1": 96.86,
+    "coarse_macro_f1": 96.85,
+    "coarse_accuracy": 96.86,
+    "coarse_roc_auc": 99.33,
+    "errors": 221,
+    "confusion_matrix": {
+      "TN": 3559,
+      "FP": 131,
+      "FN": 90,
+      "TP": 3254
+    }
+  },
+  "test_c21_global_th": {
+    "coarse_weighted_f1": 97.82,
+    "coarse_macro_f1": 97.82,
+    "coarse_accuracy": 97.82,
+    "coarse_roc_auc": 99.6,
+    "errors": 36,
+    "confusion_matrix": {
+      "TN": 850,
+      "FP": 23,
+      "FN": 13,
+      "TP": 767
+    }
+  },
+  "test_c21_domain_th": {
+    "coarse_weighted_f1": 97.58,
+    "coarse_macro_f1": 97.58,
+    "coarse_accuracy": 97.58,
+    "coarse_roc_auc": 99.6,
+    "errors": 40,
+    "confusion_matrix": {
+      "TN": 841,
+      "FP": 32,
+      "FN": 8,
+      "TP": 772
+    }
+  },
+  "test_mentor2526": {
+    "coarse_weighted_f1": 85.28,
+    "coarse_macro_f1": 84.3,
+    "coarse_accuracy": 85.48,
+    "coarse_roc_auc": 93.31,
+    "errors": 9,
+    "confusion_matrix": {
+      "TN": 18,
+      "FP": 6,
+      "FN": 3,
+      "TP": 35
+    }
+  }
+}
