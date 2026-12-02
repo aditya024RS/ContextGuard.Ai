@@ -137,3 +137,5 @@ pgdata/
 Thumbs.db
 desktop.ini
 ~$*
+ml-service/.venv/
+*.onnx
