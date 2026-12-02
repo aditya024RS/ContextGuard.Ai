@@ -1,0 +1,25 @@
+{
+  "model_name": "contextguard-tier1-indicbertv2-distilled-int8",
+  "track": "text_production",
+  "max_length": 256,
+  "temperature_coarse": 0.7,
+  "coarse_threshold": 0.425,
+  "fine_labels": [
+    "Defamation",
+    "Fake",
+    "Hate",
+    "Offensive"
+  ],
+  "fine_thresholds": {
+    "Defamation": 0.46,
+    "Fake": 0.57,
+    "Hate": 0.51,
+    "Offensive": 0.42
+  },
+  "tier2_escalation_band": {
+    "low": 0.25,
+    "high": 0.75
+  },
+  "quantization": "full_quint8",
+  "onnx_file": "model_int8.onnx"
+}
