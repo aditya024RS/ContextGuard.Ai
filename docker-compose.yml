@@ -1,0 +1,66 @@
+services:
+  postgres:
+    image: pgvector/pgvector:pg16
+    container_name: contextguard-postgres
+    restart: unless-stopped
+    environment:
+      POSTGRES_DB: ${POSTGRES_DB:-contextguard}
+      POSTGRES_USER: ${POSTGRES_USER:-contextguard_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-contextguard_dev_pass}
+    ports:
+      - "${POSTGRES_PORT:-5432}:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+      - ./infra/postgres/init.sql:/docker-entrypoint-initdb.d/01_init.sql:ro
+    healthcheck:
+      test: ["CMD-SHELL", "pg_isready -U ${POSTGRES_USER:-contextguard_user} -d ${POSTGRES_DB:-contextguard}"]
+      interval: 10s
+      timeout: 5s
+      retries: 5
+    networks:
+      - contextguard-net
+
+  redis:
+    image: redis:7-alpine
+    container_name: contextguard-redis
+    restart: unless-stopped
+    command: ["redis-server", "--appendonly", "yes", "--maxmemory", "256mb", "--maxmemory-policy", "allkeys-lru"]
+    ports:
+      - "${REDIS_PORT:-6379}:6379"
+    volumes:
+      - redisdata:/data
+    healthcheck:
+      test: ["CMD", "redis-cli", "ping"]
+      interval: 10s
+      timeout: 3s
+      retries: 5
+    networks:
+      - contextguard-net
+
+  ml-service:
+    build:
+      context: ./ml-service
+      dockerfile: Dockerfile
+    container_name: contextguard-ml-service
+    restart: unless-stopped
+    environment:
+      ARTIFACTS_DIR: /app/artifacts
+      ORT_INTRA_THREADS: "4"
+    ports:
+      - "${ML_SERVICE_PORT:-8000}:8000"
+    healthcheck:
+      test: ["CMD", "python", "-c", "import urllib.request; urllib.request.urlopen('http://127.0.0.1:8000/health', timeout=3)"]
+      interval: 15s
+      timeout: 5s
+      start_period: 20s
+      retries: 4
+    networks:
+      - contextguard-net
+
+volumes:
+  pgdata:
+  redisdata:
+
+networks:
+  contextguard-net:
+    driver: bridge

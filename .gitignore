@@ -139,3 +139,5 @@ desktop.ini
 ~$*
 ml-service/.venv/
 *.onnx
+
+.env
