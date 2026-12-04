@@ -57,6 +57,35 @@ services:
     networks:
       - contextguard-net
 
+  backend-service:
+    build:
+      context: ./backend-service
+      dockerfile: Dockerfile
+    container_name: contextguard-backend
+    restart: unless-stopped
+    environment:
+      BACKEND_PORT: "8080"
+      POSTGRES_HOST: postgres
+      POSTGRES_PORT: "5432"
+      POSTGRES_DB: ${POSTGRES_DB:-contextguard}
+      POSTGRES_USER: ${POSTGRES_USER:-contextguard_user}
+      POSTGRES_PASSWORD: ${POSTGRES_PASSWORD:-contextguard_dev_pass}
+      REDIS_HOST: redis
+      REDIS_PORT: "6379"
+      ML_SERVICE_URL: http://ml-service:8000
+      GEMINI_API_KEY: ${GEMINI_API_KEY}
+    ports:
+      - "8080:8080"
+    depends_on:
+      postgres:
+        condition: service_healthy
+      redis:
+        condition: service_healthy
+      ml-service:
+        condition: service_healthy
+    networks:
+      - contextguard-net
+
 volumes:
   pgdata:
   redisdata:

@@ -1,0 +1,35 @@
+server:
+  port: ${BACKEND_PORT:8080}
+
+spring:
+  application:
+    name: contextguard-backend
+  datasource:
+    url: jdbc:postgresql://${POSTGRES_HOST:localhost}:${POSTGRES_PORT:5432}/${POSTGRES_DB:contextguard}
+    username: ${POSTGRES_USER:contextguard_user}
+    password: ${POSTGRES_PASSWORD:contextguard_dev_pass}
+    hikari:
+      maximum-pool-size: 10
+  data:
+    redis:
+      host: ${REDIS_HOST:localhost}
+      port: ${REDIS_PORT:6379}
+      timeout: 2s
+
+contextguard:
+  ml-service:
+    base-url: ${ML_SERVICE_URL:http://localhost:8000}
+    timeout-ms: 5000
+  cache:
+    ttl-minutes: 15
+  rag:
+    top-k: 3
+    min-similarity: 0.35
+    review-confidence-threshold: 0.82
+  gemini:
+    api-key: ${GEMINI_API_KEY:}
+    base-url: https://generativelanguage.googleapis.com/v1beta
+    embedding-model: gemini-embedding-001
+    embedding-dim: 768
+    generation-model: ${GEMINI_GENERATION_MODEL:gemini-3.5-flash-lite}
+    timeout-ms: 20000
