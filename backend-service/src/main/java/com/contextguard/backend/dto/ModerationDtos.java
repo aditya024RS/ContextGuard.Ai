@@ -64,6 +64,20 @@ public final class ModerationDtos {
             double totalLatencyMs
     ) {}
 
+    // --- Real-Time SSE Event Payloads ---
+    public record SseStageEvent(
+            String stage,
+            String label,
+            double elapsedMs
+    ) {}
+
+    public record SseRagEvent(
+            List<RagCitation> retrievedDocs,
+            double embeddingMs,
+            double retrievalMs,
+            double elapsedMs
+    ) {}
+
     // --- Tier 1 FastAPI Contracts (snake_case) ---
     public record Tier1Request(
             String text,
@@ -148,6 +162,32 @@ public final class ModerationDtos {
             OffsetDateTime createdAt
     ) {}
 
+    public record ModerationLogDetail(
+            UUID id,
+            String externalPostId,
+            String rawText,
+            String cleanedText,
+            String scriptType,
+            String tier1ModelVersion,
+            double tier1CoarseScore,
+            double tier1Entropy,
+            String tier1RoutingDecision,
+            String tier1RoutingReason,
+            Map<String, Double> tier1FineScores,
+            List<TokenAttribution> attributions,
+            double tier1LatencyMs,
+            boolean escalatedToTier2,
+            String tier2Verdict,
+            String tier2Rationale,
+            List<RagCitation> tier2Citations,
+            Double tier2LatencyMs,
+            boolean finalIsHostile,
+            List<String> finalLabels,
+            double finalConfidence,
+            String moderatorStatus,
+            OffsetDateTime createdAt
+    ) {}
+
     public record DashboardMetrics(
             long totalModerated,
             long totalHostile,
@@ -159,5 +199,14 @@ public final class ModerationDtos {
             double avgTier2LatencyMs,
             long ragDocsTotal,
             long ragDocsEmbedded
+    ) {}
+
+    public record StackHealthResponse(
+            String backend,
+            String postgres,
+            String redis,
+            String mlService,
+            boolean geminiConfigured,
+            String mlModelVersion
     ) {}
 }

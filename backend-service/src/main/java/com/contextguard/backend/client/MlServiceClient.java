@@ -2,6 +2,7 @@ package com.contextguard.backend.client;
 
 import com.contextguard.backend.dto.ModerationDtos.Tier1Request;
 import com.contextguard.backend.dto.ModerationDtos.Tier1Response;
+import com.fasterxml.jackson.databind.JsonNode;
 import org.springframework.beans.factory.annotation.Qualifier;
 import org.springframework.http.MediaType;
 import org.springframework.stereotype.Component;
@@ -24,5 +25,12 @@ public class MlServiceClient {
                 .body(body)
                 .retrieve()
                 .body(Tier1Response.class);
+    }
+
+    public JsonNode health() {
+        return mlRestClient.get()
+                .uri("/health")
+                .retrieve()
+                .body(JsonNode.class);
     }
 }

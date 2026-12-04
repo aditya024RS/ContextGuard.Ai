@@ -2,6 +2,7 @@ package com.contextguard.backend.repository;
 
 import com.contextguard.backend.dto.ModerationDtos.*;
 import com.fasterxml.jackson.core.JsonProcessingException;
+import com.fasterxml.jackson.core.type.TypeReference;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Repository;
@@ -19,6 +20,11 @@ public class ModerationRepository {
     private final JdbcTemplate jdbc;
     private final ObjectMapper objectMapper;
 
+        private static final TypeReference<Map<String, Double>> FINE_SCORES_TYPE =
+            new TypeReference<Map<String, Double>>() {};
+    private static final TypeReference<List<TokenAttribution>> ATTRIBUTIONS_TYPE =
+            new TypeReference<List<TokenAttribution>>() {};
+
     public ModerationRepository(JdbcTemplate jdbc, ObjectMapper objectMapper) {
         this.jdbc = jdbc;
         this.objectMapper = objectMapper;
@@ -33,6 +39,11 @@ public class ModerationRepository {
         }
         sb.append(']');
         return sb.toString();
+    }
+
+    public boolean ping() {
+        Integer one = jdbc.queryForObject("SELECT 1", Integer.class);
+        return one != null && one == 1;
     }
 
     // --- RAG Knowledge Base ---
@@ -80,6 +91,22 @@ public class ModerationRepository {
                 ORDER BY created_at DESC
                 """;
         return jdbc.query(sql, (rs, i) -> mapRagDoc(rs, null));
+    }
+
+    public List<RagCitation> findCitationsByIds(List<UUID> ids) {
+        if (ids == null || ids.isEmpty()) return List.of();
+        String sql = "SELECT id, title, category, source_name FROM rag_knowledge_docs WHERE id = ANY(?)";
+        return jdbc.query(
+                sql,
+                ps -> ps.setArray(1, ps.getConnection().createArrayOf("uuid", ids.toArray(new UUID[0]))),
+                (rs, i) -> new RagCitation(
+                        rs.getObject("id", UUID.class),
+                        rs.getString("title"),
+                        rs.getString("category"),
+                        rs.getString("source_name"),
+                        0.0
+                )
+        );
     }
 
     public UUID insertRagDoc(CreateRagDocRequest req, float[] embeddingOrNull, Map<String, Object> metadata) {
@@ -208,6 +235,63 @@ public class ModerationRepository {
         ), limit, offset);
     }
 
+    public Optional<ModerationLogDetail> findLogDetailById(UUID id) {
+        String sql = """
+                SELECT id, external_post_id, raw_text, cleaned_text, script_type,
+                       tier1_model_version, tier1_coarse_score, tier1_entropy,
+                       tier1_routing_decision, tier1_routing_reason,
+                       tier1_fine_scores::text AS fine_scores_json,
+                       tier1_attributions::text AS attributions_json,
+                       tier1_latency_ms,
+                       escalated_to_tier2, tier2_verdict, tier2_rationale,
+                       tier2_cited_doc_ids, tier2_latency_ms,
+                       final_is_hostile, final_labels, final_confidence,
+                       moderator_status, created_at
+                FROM moderation_logs
+                WHERE id = ?
+                """;
+        List<ModerationLogDetail> rows = jdbc.query(sql, (rs, i) -> {
+            List<UUID> citedIds = readUuidArray(rs, "tier2_cited_doc_ids");
+            List<RagCitation> citations = findCitationsByIds(citedIds);
+            Map<String, Double> fineScores = fromJson(
+                    rs.getString("fine_scores_json"),
+                    FINE_SCORES_TYPE,
+                    Map.<String, Double>of()
+            );
+            List<TokenAttribution> attrs = fromJson(
+                    rs.getString("attributions_json"),
+                    ATTRIBUTIONS_TYPE,
+                    List.<TokenAttribution>of()
+            );
+            return new ModerationLogDetail(
+                    rs.getObject("id", UUID.class),
+                    rs.getString("external_post_id"),
+                    rs.getString("raw_text"),
+                    rs.getString("cleaned_text"),
+                    rs.getString("script_type"),
+                    rs.getString("tier1_model_version"),
+                    rs.getDouble("tier1_coarse_score"),
+                    rs.getDouble("tier1_entropy"),
+                    rs.getString("tier1_routing_decision"),
+                    rs.getString("tier1_routing_reason"),
+                    fineScores,
+                    attrs,
+                    rs.getDouble("tier1_latency_ms"),
+                    rs.getBoolean("escalated_to_tier2"),
+                    rs.getString("tier2_verdict"),
+                    rs.getString("tier2_rationale"),
+                    citations,
+                    rs.getObject("tier2_latency_ms") != null ? rs.getDouble("tier2_latency_ms") : null,
+                    rs.getBoolean("final_is_hostile"),
+                    readTextArray(rs, "final_labels"),
+                    rs.getDouble("final_confidence"),
+                    rs.getString("moderator_status"),
+                    rs.getObject("created_at", OffsetDateTime.class)
+            );
+        }, id);
+        return rows.stream().findFirst();
+    }
+
     public Optional<String> findRawTextByLogId(UUID logId) {
         List<String> rows = jdbc.query("SELECT raw_text FROM moderation_logs WHERE id = ?",
                 (rs, i) -> rs.getString(1), logId);
@@ -315,11 +399,32 @@ public class ModerationRepository {
         return out;
     }
 
+    private List<UUID> readUuidArray(ResultSet rs, String col) throws SQLException {
+        Array arr = rs.getArray(col);
+        if (arr == null) return List.of();
+        Object[] raw = (Object[]) arr.getArray();
+        List<UUID> out = new ArrayList<>(raw.length);
+        for (Object o : raw) {
+            if (o instanceof UUID u) out.add(u);
+            else if (o != null) out.add(UUID.fromString(o.toString()));
+        }
+        return out;
+    }
+
     private String toJson(Object obj) {
         try {
             return objectMapper.writeValueAsString(obj);
         } catch (JsonProcessingException e) {
             throw new IllegalStateException("JSON serialization failed", e);
+        }
+    }
+
+    private <T> T fromJson(String json, TypeReference<T> ref, T fallback) {
+        if (json == null || json.isBlank()) return fallback;
+        try {
+            return objectMapper.readValue(json, ref);
+        } catch (Exception e) {
+            return fallback;
         }
     }
 }

@@ -4,10 +4,12 @@ import com.contextguard.backend.client.GeminiApiClient;
 import com.contextguard.backend.client.MlServiceClient;
 import com.contextguard.backend.dto.ModerationDtos.*;
 import com.contextguard.backend.repository.ModerationRepository;
+import com.fasterxml.jackson.databind.JsonNode;
 import com.fasterxml.jackson.databind.ObjectMapper;
 import org.slf4j.Logger;
 import org.slf4j.LoggerFactory;
 import org.springframework.beans.factory.annotation.Value;
+import org.springframework.data.redis.core.RedisCallback;
 import org.springframework.data.redis.core.StringRedisTemplate;
 import org.springframework.stereotype.Service;
 
@@ -15,6 +17,7 @@ import java.nio.charset.StandardCharsets;
 import java.security.MessageDigest;
 import java.time.Duration;
 import java.util.*;
+import java.util.function.BiConsumer;
 
 @Service
 public class ModerationOrchestrationService {
@@ -54,21 +57,35 @@ public class ModerationOrchestrationService {
     }
 
     public ModerateResponse moderate(ModerateRequest req) {
+        return moderateInternal(req, (event, payload) -> {});
+    }
+
+    public ModerateResponse moderateWithStream(ModerateRequest req, BiConsumer<String, Object> emit) {
+        return moderateInternal(req, emit);
+    }
+
+    private ModerateResponse moderateInternal(ModerateRequest req, BiConsumer<String, Object> emit) {
         long startNs = System.nanoTime();
         String textHash = sha256(req.text().trim());
         String cacheKey = "cg:mod:" + textHash;
         boolean bypass = Boolean.TRUE.equals(req.bypassCache());
 
+        emit.accept("stage", new SseStageEvent("CACHE_CHECK", "Checking SHA-256 Redis cache & script prism...", elapsedMs(startNs)));
+
         if (!bypass) {
             ModerateResponse cached = readCache(cacheKey);
             if (cached != null) {
-                double elapsedMs = round2((System.nanoTime() - startNs) / 1_000_000.0);
-                return withCacheHit(cached, elapsedMs);
+                ModerateResponse hit = withCacheHit(cached, elapsedMs(startNs));
+                emit.accept("cache_hit", hit);
+                return hit;
             }
         }
 
-        // 1. Tier 1 Fast ONNX INT8 Inference
+        // 1. Tier 1 Fast ONNX INT8 Inference (~25-45 ms)
+        emit.accept("stage", new SseStageEvent("TIER1_RUNNING", "Executing distilled IndicBERTv2 ONNX INT8 inference...", elapsedMs(startNs)));
         Tier1Response t1 = mlClient.predict(req.text(), req.postId(), 10);
+        emit.accept("tier1_complete", t1);
+
         boolean escalate = "ESCALATE_TIER2".equalsIgnoreCase(t1.routingDecision());
 
         String t2Verdict = null;
@@ -82,7 +99,7 @@ public class ModerationOrchestrationService {
         double finalConfidence = t1.isHostile() ? t1.coarseScore() : (1.0 - t1.coarseScore());
         String moderatorStatus = "AUTO_RESOLVED";
 
-        // 2. Conditional Tier 2 RAG + Gemini 2.5 Flash Reasoning
+        // 2. Conditional Tier 2 RAG + Gemini Reasoning
         if (escalate) {
             long t2StartNs = System.nanoTime();
             try {
@@ -90,18 +107,33 @@ public class ModerationOrchestrationService {
                     throw new IllegalStateException("GEMINI_API_KEY missing; falling back to PENDING_REVIEW.");
                 }
 
+                emit.accept("stage", new SseStageEvent("TIER2_EMBEDDING", "Projecting 768-dim embedding & scanning pgvector HNSW manifold...", elapsedMs(startNs)));
+                long embStart = System.nanoTime();
                 float[] queryVec = geminiClient.embedText(req.text(), "RETRIEVAL_QUERY");
+                double embMs = elapsedMs(embStart);
+
+                long retStart = System.nanoTime();
                 List<RagDocRecord> ragDocs = repo.searchSimilarRagDocs(queryVec, ragTopK, ragMinSimilarity);
+                double retMs = elapsedMs(retStart);
+
+                List<RagCitation> retrievedPreview = ragDocs.stream()
+                        .map(d -> new RagCitation(
+                                d.id(), d.title(), d.category(), d.sourceName(),
+                                round3(d.similarity() != null ? d.similarity() : 0.0)
+                        ))
+                        .toList();
+                emit.accept("rag_retrieved", new SseRagEvent(retrievedPreview, embMs, retMs, elapsedMs(startNs)));
+
+                emit.accept("stage", new SseStageEvent("TIER2_REASONING", "Synthesizing grounded verdict with Gemini 3.5 Flash Lite...", elapsedMs(startNs)));
                 Tier2GeminiJudgment judgment = geminiClient.evaluateWithRag(req.text(), t1, ragDocs);
 
-                t2LatencyMs = round2((System.nanoTime() - t2StartNs) / 1_000_000.0);
+                t2LatencyMs = elapsedMs(t2StartNs);
                 t2Verdict = judgment.verdict();
                 t2Rationale = judgment.rationale();
                 finalIsHostile = judgment.isHostile();
                 finalLabels = finalIsHostile && judgment.fineLabels() != null ? judgment.fineLabels() : List.of();
                 finalConfidence = Math.max(0.0, Math.min(1.0, judgment.confidence()));
 
-                // Map 1-based cited indices back to pgvector doc UUIDs
                 List<RagCitation> matched = new ArrayList<>();
                 List<UUID> ids = new ArrayList<>();
                 if (judgment.citedDocIndices() != null) {
@@ -125,7 +157,7 @@ public class ModerationOrchestrationService {
                     moderatorStatus = "PENDING_REVIEW";
                 }
             } catch (Exception ex) {
-                t2LatencyMs = round2((System.nanoTime() - t2StartNs) / 1_000_000.0);
+                t2LatencyMs = elapsedMs(t2StartNs);
                 log.warn("[Tier 2 Fallback] Escalation error: {}", ex.getMessage());
                 t2Verdict = "FALLBACK_PENDING";
                 t2Rationale = "Tier 2 RAG unavailable (" + ex.getMessage() + "); queued for human moderator review.";
@@ -140,7 +172,7 @@ public class ModerationOrchestrationService {
                 finalIsHostile, finalLabels, round4(finalConfidence), moderatorStatus
         );
 
-        double totalMs = round2((System.nanoTime() - startNs) / 1_000_000.0);
+        double totalMs = elapsedMs(startNs);
         ModerateResponse response = new ModerateResponse(
                 logId, req.postId(), false,
                 t1.cleanedText(), t1.scriptType(),
@@ -151,11 +183,37 @@ public class ModerationOrchestrationService {
                 escalate, t2Verdict, t2Rationale, citations, t2LatencyMs, totalMs
         );
 
-        // Cache only resolved responses (never cache transient Tier 2 failures)
         if (!"FALLBACK_PENDING".equals(t2Verdict)) {
             writeCache(cacheKey, response);
         }
+
+        emit.accept("final_verdict", response);
         return response;
+    }
+
+    public StackHealthResponse checkStackHealth() {
+        String pgStatus = "DOWN";
+        try {
+            if (repo.ping()) pgStatus = "UP";
+        } catch (Exception ignored) {}
+
+        String redisStatus = "DOWN";
+        try {
+            String pong = redis.execute((RedisCallback<String>) conn -> conn.ping());
+            if ("PONG".equalsIgnoreCase(pong)) redisStatus = "UP";
+        } catch (Exception ignored) {}
+
+        String mlStatus = "DOWN";
+        String mlVersion = "unknown";
+        try {
+            JsonNode h = mlClient.health();
+            if (h != null && "ok".equalsIgnoreCase(h.path("status").asText())) {
+                mlStatus = "UP";
+                mlVersion = h.path("model_version").asText("unknown");
+            }
+        } catch (Exception ignored) {}
+
+        return new StackHealthResponse("UP", pgStatus, redisStatus, mlStatus, geminiClient.isConfigured(), mlVersion);
     }
 
     public UUID createRagDocument(CreateRagDocRequest req) {
@@ -175,7 +233,6 @@ public class ModerationOrchestrationService {
 
         repo.recordModeratorReview(logId, req.reviewerId(), req.overrideIsHostile(), labels, req.notes(), promote);
 
-        // Active Learning Loop: promote verified human decision directly into pgvector RAG
         if (promote) {
             repo.findRawTextByLogId(logId).ifPresent(rawText -> {
                 String verdictTag = req.overrideIsHostile()
@@ -241,6 +298,7 @@ public class ModerationOrchestrationService {
         }
     }
 
+    private static double elapsedMs(long startNs) { return round2((System.nanoTime() - startNs) / 1_000_000.0); }
     private static double round2(double v) { return Math.round(v * 100.0) / 100.0; }
     private static double round3(double v) { return Math.round(v * 1000.0) / 1000.0; }
     private static double round4(double v) { return Math.round(v * 10000.0) / 10000.0; }
